@@ -13,7 +13,7 @@ export type NiceColors = {
 
 @Injectable()
 export class ColorsTypeaheadResourceProvider extends NiceAsyncTypeaheadResourceProvider<NiceColors> {
-    private readonly colors: NiceColors[] = [
+    private static readonly colors: NiceColors[] = [
         { id: 0, name: "Red Ish", hex: "#ff0001" },
         { id: 1, name: "Red", hex: "#ff0000" },
         { id: 2, name: "Green", hex: "#00ff00" },
@@ -69,6 +69,15 @@ export class ColorsTypeaheadResourceProvider extends NiceAsyncTypeaheadResourceP
 
     public resource = "colors";
 
+    /**
+     * Stands in for a `POST`: what the creatable typeahead of the demo calls.
+     */
+    public static create(name: string): NiceColors {
+        const color = { id: ColorsTypeaheadResourceProvider.colors.length, name, hex: "#cccccc" };
+        ColorsTypeaheadResourceProvider.colors.push(color);
+        return color;
+    }
+
     public override search(
         searchQuery: string,
         page: number,
@@ -79,7 +88,7 @@ export class ColorsTypeaheadResourceProvider extends NiceAsyncTypeaheadResourceP
         const lowerCaseSearchQuery = searchQuery.toLowerCase();
 
         // Filter colors based on the search query
-        const filteredColors = this.colors.filter(color =>
+        const filteredColors = ColorsTypeaheadResourceProvider.colors.filter(color =>
             color.name.toLowerCase().includes(lowerCaseSearchQuery)
         );
 
@@ -98,7 +107,7 @@ export class ColorsTypeaheadResourceProvider extends NiceAsyncTypeaheadResourceP
     }
 
     public override getById(id: number): Observable<NiceColors> {
-        const color = this.colors.find(color => color.id === id);
+        const color = ColorsTypeaheadResourceProvider.colors.find(color => color.id === id);
         if (color) {
             return of(color);
         }

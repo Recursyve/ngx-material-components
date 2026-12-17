@@ -79,9 +79,19 @@
                     }
                 </mat-option>
             } @empty {
-                <mat-option disabled>
-                    <span class="nice-typeahead__no-items">
-                        {{ noItemsFoundLabel() }}
+                @if (!_createName()) {
+                    <mat-option disabled>
+                        <span class="nice-typeahead__no-items">
+                            {{ noItemsFoundLabel() }}
+                        </span>
+                    </mat-option>
+                }
+            }
+
+            @if (_createName(); as createName) {
+                <mat-option class="nice-typeahead-create" [value]="_createOptionValue">
+                    <span class="nice-typeahead__create">
+                        {{ createLabelFn()(createName) }}
                     </span>
                 </mat-option>
             }

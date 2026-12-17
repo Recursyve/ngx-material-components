@@ -38,6 +38,21 @@
         </mat-form-field>
     </div>
 
+    <div style="width: 300px">
+        <mat-form-field appearance="outline">
+            <mat-label>My creatable AsyncTypeahead</mat-label>
+
+            <nice-async-typeahead
+                resource="colors"
+                creatable
+                reloadOnOpen
+                [formControl]="creatableColor"
+                [createLabelFn]="createColorLabel"
+                (createRequested)="createColor($event)"
+            ></nice-async-typeahead>
+        </mat-form-field>
+    </div>
+
     <div style="display: flex; align-items: center; gap: 16px">
         <mat-form-field appearance="outline" style="width: 300px">
             <mat-label>My Typeahead (with object)</mat-label>

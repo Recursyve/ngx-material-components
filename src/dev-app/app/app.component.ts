@@ -104,6 +104,9 @@ export class AppComponent implements AfterViewInit {
 
     public typeaheadValue = signal({});
 
+    public readonly creatableColor = this._fb.control<NiceColors | null>(null);
+    public readonly createColorLabel = (search: string) => `Create the color "${search}"`;
+
     constructor() {
         effect(() => {
             console.log(this.typeahead()?.activeValue());
@@ -113,6 +116,10 @@ export class AppComponent implements AfterViewInit {
 
     public ngAfterViewInit(): void {
         this.typeahead()?.setSearchOptions({ asearchOption: 20 });
+    }
+
+    public createColor(name: string): void {
+        this.creatableColor.setValue(ColorsTypeaheadResourceProvider.create(name));
     }
 
     public patchSearchOptions(): void {
