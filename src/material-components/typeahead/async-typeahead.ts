@@ -91,6 +91,12 @@ export class NiceAsyncTypeahead<T extends object, S extends object = object>
         transform: booleanAttribute
     });
 
+    /**
+     * Asks the resource again each time the panel opens, with the search it last answered: an item
+     * created elsewhere since then shows up without a keystroke.
+     */
+    public readonly reloadOnOpen = input(false, { transform: booleanAttribute });
+
     public readonly filteredValues = computed(() => this.service.items());
     public readonly activeValue = computed(() => this.service.active());
 
@@ -164,6 +170,23 @@ export class NiceAsyncTypeahead<T extends object, S extends object = object>
             autoSelectModes: autoSelectMode,
             ...(searchOptions && { searchOptions: searchOptions }),
         });
+    }
+
+    public override open(): void {
+        const wasOpen = this.panelOpen;
+        super.open();
+
+        if (this.reloadOnOpen() && !wasOpen && this.panelOpen) {
+            this.service.reload();
+        }
+    }
+
+    protected override _currentItems(): T[] {
+        return this.filteredValues();
+    }
+
+    protected override _isLoadingItems(): boolean {
+        return this.service.loading();
     }
 
     public override writeValue(value: T | string | number): void {

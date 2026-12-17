@@ -4,6 +4,7 @@ import { DOWN_ARROW, ENTER, hasModifierKey, LEFT_ARROW, RIGHT_ARROW, SPACE, UP_A
 import { CdkConnectedOverlay, CdkOverlayOrigin } from "@angular/cdk/overlay";
 import {
     AfterViewInit,
+    booleanAttribute,
     ChangeDetectorRef,
     computed,
     DestroyRef,
@@ -67,7 +68,22 @@ export class NiceTypeaheadBase<T>
     public readonly panelClass = input<string | string[]>([]);
     public readonly canRemoveValue = input<boolean>(true);
 
+    /**
+     * Offers a last option to create an item named after the searched text, when no option carries
+     * that exact label. Picking it emits `createRequested` and leaves the value untouched: the host creates
+     * the item, then writes it back into the control.
+     */
+    public readonly creatable = input(false, { transform: booleanAttribute });
+    /**
+     * Label of the create option, from the searched text.
+     */
+    public readonly createLabelFn = input<(search: string) => string>((search) => `Create "${search}"`);
+
     public readonly selected = output<T | null>();
+    /**
+     * The searched text, trimmed, picked from the create option.
+     */
+    public readonly createRequested = output<string>();
 
     private static nextId = 0;
 
@@ -87,6 +103,30 @@ export class NiceTypeaheadBase<T>
     protected readonly _empty = computed(() => !this._value());
     protected readonly _placeholder = signal("");
     protected readonly _searchValue = signal("");
+
+    /**
+     * Value carried by the create option: never an item, so it can't be mistaken for one.
+     */
+    protected readonly _createOptionValue = Object.freeze({ niceTypeaheadCreate: true });
+    /**
+     * The name the create option offers, or null when there is nothing to offer.
+     */
+    protected readonly _createName = computed<string | null>(() => {
+        if (!this.creatable()) {
+            return null;
+        }
+
+        const name = this._searchValue().trim();
+        if (!name || this._isLoadingItems()) {
+            return null;
+        }
+
+        const needle = name.toLocaleLowerCase();
+        const hasExactMatch = this._currentItems().some(
+            (item) => this.formatLabel(item).trim().toLocaleLowerCase() === needle
+        );
+        return hasExactMatch ? null : name;
+    });
 
     protected readonly _elementRef = inject(ElementRef);
     protected readonly _destroyRef = inject(DestroyRef);
@@ -394,6 +434,20 @@ export class NiceTypeaheadBase<T>
 
     public _handleScrollEnd(): void {}
 
+    /**
+     * The items currently offered, for the create option to look for an exact match.
+     */
+    protected _currentItems(): T[] {
+        return [];
+    }
+
+    /**
+     * True while the items are being fetched: the create option waits for the answer.
+     */
+    protected _isLoadingItems(): boolean {
+        return false;
+    }
+
     protected _canOpen(): boolean {
         return !this._panelOpen && !this.disabled;
     }
@@ -485,6 +539,11 @@ export class NiceTypeaheadBase<T>
             takeUntil(this.options.changes),
             takeUntilDestroyed(this._destroyRef)
         ).subscribe((event) => {
+            if (event.source.value === this._createOptionValue) {
+                this._onCreateSelected(event.source);
+                return;
+            }
+
             this._onSelect(event.source);
 
             if (event.isUserInput && this._panelOpen) {
@@ -492,6 +551,23 @@ export class NiceTypeaheadBase<T>
                 this.focus();
             }
         });
+    }
+
+    protected _onCreateSelected(option: MatOption): void {
+        // The create option is an action, not a value: it never stays selected.
+        option.deselect(false);
+
+        const name = this._createName();
+        if (!name) {
+            return;
+        }
+
+        if (this._panelOpen) {
+            this.close();
+            this.focus();
+        }
+
+        this.createRequested.emit(name);
     }
 
     protected _onSelect(option: MatOption): void {

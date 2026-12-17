@@ -56,6 +56,10 @@ export class NiceTypeahead<T> extends NiceTypeaheadBase<T> {
 
     public readonly filteredValues = computed(() => this.filterValuesFromSearch(this._searchValue(), this.values()));
 
+    protected override _currentItems(): T[] {
+        return this.filteredValues();
+    }
+
     public override onFocusChanged(isFocused: boolean): void {
         super.onFocusChanged(isFocused);
 
